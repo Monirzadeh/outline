@@ -17,7 +17,8 @@ allow(User, "createApiKey", Team, (actor, team) =>
     !actor.isGuest,
     !actor.isSuspended,
     actor.isAdmin ||
-      !!team?.getPreference(TeamPreference.MembersCanCreateApiKey)
+      (!!team?.getPreference(TeamPreference.MembersCanCreateApiKey) &&
+        !!team?.getPreference(TeamPreference.MembersCanViewSettings))
   )
 );
 

@@ -1,3 +1,4 @@
+import { TeamPreference } from "@shared/types";
 import { Group, User, Team } from "@server/models";
 import { allow } from "./cancan";
 import {
@@ -18,17 +19,19 @@ allow(User, "createGroup", Team, (actor, team) =>
 
 allow(User, "listGroups", Team, (actor, team) =>
   and(
-    //
     isTeamModel(actor, team),
-    !actor.isGuest
+    !actor.isGuest,
+    actor.isAdmin ||
+      !!team?.getPreference(TeamPreference.MembersCanViewSettings)
   )
 );
 
 allow(User, "read", Group, (actor, group) =>
   and(
-    //
     isTeamModel(actor, group),
-    !actor.isGuest
+    !actor.isGuest,
+    actor.isAdmin ||
+      !!actor.team?.getPreference(TeamPreference.MembersCanViewSettings)
   )
 );
 

@@ -20,7 +20,7 @@ import {
 } from "outline-icons";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import type { PlanFeature } from "@shared/types";
+import { TeamPreference, type PlanFeature } from "@shared/types";
 import { integrationSettingsPath } from "@shared/utils/routeHelpers";
 import { createLazyComponent as lazy } from "~/components/LazyLoad";
 import { Hook, PluginManager } from "~/utils/PluginManager";
@@ -119,7 +119,9 @@ const useSettingsConfig = () => {
         path: settingsPath("api-and-access"),
         component: APIAndAccess.Component,
         preload: APIAndAccess.preload,
-        enabled: true,
+        enabled:
+          user.isAdmin ||
+          !!team.getPreference(TeamPreference.MembersCanViewSettings),
         group: t("Account"),
         icon: CodeIcon,
       },
@@ -317,7 +319,17 @@ const useSettingsConfig = () => {
           preload: locked && !item.placeholder ? undefined : item.preload,
         };
       });
-  }, [t, can.createApiKey, can.update, can.createImport, can.createExport]);
+  }, [
+    t,
+    user.isAdmin,
+    team,
+    can.listUsers,
+    can.listGroups,
+    can.createApiKey,
+    can.update,
+    can.createImport,
+    can.createExport,
+  ]);
 
   return config.filter((item) => item.enabled);
 };

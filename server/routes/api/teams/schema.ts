@@ -95,6 +95,8 @@ export const TeamsUpdateSchema = BaseSchema.extend({
           .refine((val) => TeamValidation.sessionLengthDays.includes(val), {
             error: "must be one of the available session lengths",
           }),
+        /** Whether non-admin users can access Users, Groups, and API & Access settings. */
+        [TeamPreference.MembersCanViewSettings]: z.boolean(),
       })
       .partial()
       .optional(),

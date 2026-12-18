@@ -71,10 +71,13 @@ export enum TeamPreference {
   DefaultShareExpiryDays = "defaultShareExpiryDays",
   /** The number of days until users must sign in again. */
   SessionLengthDays = "sessionLengthDays",
+  /** Whether non-admin users can access Users, Groups, and API & Access settings. */
+  MembersCanViewSettings = "membersCanViewSettings",
 }
 
 /** Workspace preference values, keyed by preference. */
 export type TeamPreferences = {
+  [TeamPreference.MembersCanViewSettings]?: boolean;
   [TeamPreference.SeamlessEdit]?: boolean;
   [TeamPreference.PublicBranding]?: boolean;
   [TeamPreference.ViewersCanExport]?: boolean;

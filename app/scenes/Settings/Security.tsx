@@ -229,6 +229,17 @@ function Security() {
     [saveData, team.preferences]
   );
 
+  const handleMembersCanViewSettingsChange = React.useCallback(
+    async (checked: boolean) => {
+      const preferences = {
+        ...team.preferences,
+        [TeamPreference.MembersCanViewSettings]: checked,
+      };
+      await saveData({ preferences });
+    },
+    [saveData, team.preferences]
+  );
+
   const handleEmailDisplayChange = React.useCallback(
     async (emailDisplay: string) => {
       const preferences = {
@@ -447,6 +458,19 @@ function Security() {
             id={TeamPreference.MembersCanDeleteAccount}
             checked={team.getPreference(TeamPreference.MembersCanDeleteAccount)}
             onChange={handleMembersCanDeleteAccountChange}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("Users can view members, groups & API access")}
+          name={TeamPreference.MembersCanViewSettings}
+          description={t(
+            "When enabled, non-admin users can access Users, Groups, and API & Access settings"
+          )}
+        >
+          <Switch
+            id={TeamPreference.MembersCanViewSettings}
+            checked={team.getPreference(TeamPreference.MembersCanViewSettings)}
+            onChange={handleMembersCanViewSettingsChange}
           />
         </SettingRow>
         <SettingRow
