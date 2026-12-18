@@ -47,6 +47,7 @@ import { FixTablesPlugin } from "../plugins/FixTablesPlugin";
 import { TableColumnResizePlugin } from "../plugins/TableColumnResizePlugin";
 import { TableLayoutPlugin } from "../plugins/TableLayoutPlugin";
 import tablesRule from "../rules/tables";
+import { isRTL } from "../../utils/rtl";
 import { EditorStyleHelper } from "../styles/EditorStyleHelper";
 import type { TableFilter, TableLayout } from "../types";
 import Node from "./Node";
@@ -79,11 +80,15 @@ export default class Table extends Node {
           default: null,
         },
       },
-      toDOM() {
+      toDOM(node: ProsemirrorNode) {
         // Note: This is overridden by TableView
+        const firstCellText = node.firstChild?.firstChild?.textContent ?? "";
         return [
           "div",
-          { class: EditorStyleHelper.table },
+          {
+            class: EditorStyleHelper.table,
+            dir: isRTL(firstCellText) ? "rtl" : "ltr",
+          },
           ["table", {}, ["tbody", 0]],
         ];
       },

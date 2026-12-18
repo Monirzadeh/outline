@@ -7,6 +7,7 @@ import { EditorStyleHelper } from "../styles/EditorStyleHelper";
 import { TableLayout } from "../types";
 import { HEADER_HEIGHT } from "../../constants";
 import { isBrowser } from "../../utils/browser";
+import { isRTL } from "../../utils/rtl";
 
 export class TableView extends ProsemirrorTableView {
   public constructor(
@@ -63,7 +64,9 @@ export class TableView extends ProsemirrorTableView {
     if (
       record.type === "attributes" &&
       record.target === this.dom &&
-      (record.attributeName === "class" || record.attributeName === "style")
+      (record.attributeName === "class" ||
+        record.attributeName === "style" ||
+        record.attributeName === "dir")
     ) {
       return true;
     }
@@ -88,6 +91,9 @@ export class TableView extends ProsemirrorTableView {
       EditorStyleHelper.tableStickyColumn,
       this.hasHeaderColumn(node)
     );
+
+    const firstCellText = node.firstChild?.firstChild?.textContent ?? "";
+    this.dom.setAttribute("dir", isRTL(firstCellText) ? "rtl" : "ltr");
 
     const shadowLeft = !!(this.scrollable && this.scrollable.scrollLeft > 0);
     const shadowRight = !!(

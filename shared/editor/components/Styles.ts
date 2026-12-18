@@ -2327,7 +2327,7 @@ table {
   border-radius: ${EditorStyleHelper.blockRadius};
   box-sizing: border-box;
   border: 1px solid ${props.theme.divider};
-  border-left: 0;
+  border-inline-start: 0;
   border-spacing: 0;
 
   * {
@@ -2348,7 +2348,7 @@ table {
     padding: 4px 8px;
     text-align: start;
     font-weight: normal;
-    border-left: 1px solid ${props.theme.divider};
+    border-inline-start: 1px solid ${props.theme.divider};
     border-top: 1px solid ${props.theme.divider};
   }
 
@@ -2368,28 +2368,28 @@ table {
   }
   tr:first-child th[data-first-column],
   tr:first-child td[data-first-column] {
-    border-top-left-radius: ${EditorStyleHelper.blockRadius};
+    border-start-start-radius: ${EditorStyleHelper.blockRadius};
   }
   th[data-first-column][data-last-row],
   td[data-first-column][data-last-row] {
-    border-bottom-left-radius: ${EditorStyleHelper.blockRadius};
+    border-end-start-radius: ${EditorStyleHelper.blockRadius};
   }
   tr:first-child th[data-last-column],
   tr:first-child td[data-last-column] {
-    border-top-right-radius: ${EditorStyleHelper.blockRadius};
+    border-start-end-radius: ${EditorStyleHelper.blockRadius};
   }
   th[data-last-column][data-last-row],
   td[data-last-column][data-last-row] {
-    border-bottom-right-radius: ${EditorStyleHelper.blockRadius};
+    border-end-end-radius: ${EditorStyleHelper.blockRadius};
   }
 
   // When filters hide the last row, the last visible row rounds the corners.
   tr:not(.${EditorStyleHelper.tableRowFiltered}):not(:has(~ tr:not(.${EditorStyleHelper.tableRowFiltered}))) {
     > [data-first-column] {
-      border-bottom-left-radius: ${EditorStyleHelper.blockRadius};
+      border-end-start-radius: ${EditorStyleHelper.blockRadius};
     }
     > [data-last-column] {
-      border-bottom-right-radius: ${EditorStyleHelper.blockRadius};
+      border-end-end-radius: ${EditorStyleHelper.blockRadius};
     }
   }
 
@@ -2948,7 +2948,7 @@ th:has(> .${EditorStyleHelper.tableFilterButton}.active) {
   // column stops at the same place it sits when the table is not scrolled.
   > .${EditorStyleHelper.tableScrollable} > table > tbody > tr > th[data-first-column] {
     position: sticky;
-    left: 0;
+    inset-inline-start: 0;
     z-index: 1;
   }
 
@@ -2968,12 +2968,74 @@ th:has(> .${EditorStyleHelper.tableFilterButton}.active) {
       position: absolute;
       top: -1px;
       bottom: -1px;
-      right: -${EditorStyleHelper.padding}px;
+      inset-inline-end: -${EditorStyleHelper.padding}px;
       width: ${EditorStyleHelper.padding}px;
       pointer-events: none;
       box-shadow: 16px 0 16px -16px inset rgba(0, 0, 0, ${
         props.theme.isDark ? 1 : 0.25
       });
+    }
+  }
+}
+
+.${EditorStyleHelper.table}[dir="rtl"] {
+  .${EditorStyleHelper.tableGripRow}::after {
+    left: auto;
+    right: -14px;
+  }
+
+  .${EditorStyleHelper.tableGrip}::after {
+    left: auto;
+    right: -17px;
+  }
+
+  .${EditorStyleHelper.tableAddRow} {
+    left: auto;
+    right: -10px;
+
+    &::after {
+      left: auto;
+      right: -10px;
+    }
+
+    &:hover::after {
+      left: auto;
+      right: -16px;
+    }
+
+    &::before {
+      left: auto;
+      right: -18px;
+    }
+  }
+
+  .${EditorStyleHelper.tableAddColumn} {
+    right: auto;
+    left: calc(var(--span-end, 0%) - 1px);
+
+    &::after {
+      right: auto;
+      left: -1px;
+    }
+
+    &:hover::after {
+      right: auto;
+      left: -7px;
+    }
+
+    &::before {
+      right: auto;
+      left: -7px;
+    }
+
+    &.first {
+      left: auto;
+      right: -1px;
+
+      &::before {
+        left: auto;
+        right: -7px;
+      }
     }
   }
 }
