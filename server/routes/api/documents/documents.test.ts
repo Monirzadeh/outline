@@ -2905,6 +2905,19 @@ describe("#documents.list", () => {
       expect(res.status).toEqual(400);
     });
 
+    it("must reject a query over the maximum length", async () => {
+      const user = await buildUser();
+      for (const endpoint of [
+        "/api/documents.search",
+        "/api/documents.search_titles",
+      ]) {
+        const res = await server.post(endpoint, user, {
+          body: { query: "a".repeat(1001) },
+        });
+        expect(res.status).toEqual(400);
+      }
+    });
+
     it("must reject a filter expression over the node limit", async () => {
       const user = await buildUser();
       const leaf = { field: "title", operator: "eq", value: "x" };
@@ -7453,6 +7466,24 @@ describe("#documents.create", () => {
 });
 
 describe("#documents.update", () => {
+  it("should not store an invalid editor version", async () => {
+    const user = await buildUser();
+    const document = await buildDocument({
+      userId: user.id,
+      teamId: user.teamId,
+      editorVersion: "1.0.0",
+    });
+
+    const res = await server.post("/api/documents.update", user, {
+      headers: { "x-editor-version": "invalid" },
+      body: { id: document.id, title: "Updated" },
+    });
+    expect(res.status).toEqual(200);
+
+    await document.reload();
+    expect(document.editorVersion).toEqual("1.0.0");
+  });
+
   it("should publish a draft to the personal collection for the personal collectionId", async () => {
     const team = await buildTeam();
     team.setPreference(TeamPreference.PersonalDocs, true);
@@ -9314,6 +9345,77 @@ describe("#documents.users", () => {
     expect(memberIds).toContain(ken.id);
   });
 
+  it("should return the creator and members of a shared draft", async () => {
+    const owner = await buildUser();
+    const [member, other] = await Promise.all([
+      buildUser({ teamId: owner.teamId }),
+      buildUser({ teamId: owner.teamId }),
+    ]);
+    const collection = await buildCollection({
+      teamId: owner.teamId,
+      userId: owner.id,
+    });
+    const document = await buildDraftDocument({
+      collectionId: collection.id,
+      userId: owner.id,
+      teamId: owner.teamId,
+    });
+    await Promise.all([
+      UserMembership.create({
+        userId: member.id,
+        documentId: document.id,
+        permission: DocumentPermission.ReadWrite,
+        createdById: owner.id,
+      }),
+      UserMembership.create({
+        userId: other.id,
+        collectionId: collection.id,
+        permission: CollectionPermission.ReadWrite,
+        createdById: owner.id,
+      }),
+    ]);
+
+    const res = await server.post("/api/documents.users", member, {
+      body: {
+        id: document.id,
+      },
+    });
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    const memberIds = body.data.map((u: User) => u.id);
+    expect(memberIds).toContain(owner.id);
+    expect(memberIds).toContain(member.id);
+    expect(memberIds).not.toContain(other.id);
+  });
+
+  it("should return the creator of a shared draft without a collection", async () => {
+    const owner = await buildUser();
+    const member = await buildUser({ teamId: owner.teamId });
+    const document = await buildDraftDocument({
+      collectionId: null,
+      userId: owner.id,
+      teamId: owner.teamId,
+    });
+    await UserMembership.create({
+      userId: member.id,
+      documentId: document.id,
+      permission: DocumentPermission.ReadWrite,
+      createdById: owner.id,
+    });
+
+    const res = await server.post("/api/documents.users", member, {
+      body: {
+        id: document.id,
+        userId: owner.id,
+      },
+    });
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body.data.map((u: User) => u.id)).toEqual([owner.id]);
+  });
+
   it("should not allow guests to list users", async () => {
     const owner = await buildUser();
     const guest = await buildGuestUser({ teamId: owner.teamId });
@@ -11145,6 +11247,50 @@ describe("document owners", () => {
 
     const res = await server.post("/api/documents.add_user", admin, {
       body: { id: document.id, userId: guest.id, owner: true },
+    });
+    expect(res.status).toEqual(400);
+    expect(
+      await UserMembership.count({ where: { documentId: document.id } })
+    ).toEqual(0);
+  });
+
+  it("should not allow a viewer that is an owner to make themselves an owner", async () => {
+    const admin = await buildAdmin();
+    const viewer = await buildViewer({ teamId: admin.teamId });
+    const document = await buildDocument({
+      userId: admin.id,
+      teamId: admin.teamId,
+      ownerIds: [viewer.id],
+    });
+    await UserMembership.create({
+      documentId: document.id,
+      userId: viewer.id,
+      createdById: admin.id,
+      permission: DocumentPermission.ReadWrite,
+    });
+
+    const res = await server.post("/api/documents.add_user", viewer, {
+      body: { id: document.id, userId: viewer.id, owner: true },
+    });
+    expect(res.status).toEqual(403);
+    const membership = await UserMembership.findOne({
+      where: { documentId: document.id, userId: viewer.id },
+      rejectOnEmpty: true,
+    });
+    expect(membership.permission).toEqual(DocumentPermission.ReadWrite);
+  });
+
+  it("should not add a viewer that is already an owner as an owner", async () => {
+    const admin = await buildAdmin();
+    const viewer = await buildViewer({ teamId: admin.teamId });
+    const document = await buildDocument({
+      userId: admin.id,
+      teamId: admin.teamId,
+      ownerIds: [viewer.id],
+    });
+
+    const res = await server.post("/api/documents.add_user", admin, {
+      body: { id: document.id, userId: viewer.id, owner: true },
     });
     expect(res.status).toEqual(400);
     expect(

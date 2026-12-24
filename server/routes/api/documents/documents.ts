@@ -1,4 +1,5 @@
 import path from "node:path";
+import semver from "semver";
 import fractionalIndex from "fractional-index";
 import fs from "fs-extra";
 import invariant from "invariant";
@@ -747,10 +748,12 @@ router.post(
       },
     };
 
+    // Drafts are not shared through the collection, only with the creator.
+    const { isDraft } = document;
     const [collection, memberIds, collectionMemberIds] = await Promise.all([
-      document.$get("collection"),
+      isDraft ? null : document.$get("collection"),
       Document.membershipUserIds(document.id),
-      document.collectionId
+      document.collectionId && !isDraft
         ? Collection.membershipUserIds(document.collectionId)
         : [],
     ]);
@@ -760,7 +763,11 @@ router.post(
       [Op.or]: [
         {
           id: {
-            [Op.in]: uniq([...memberIds, ...collectionMemberIds]),
+            [Op.in]: uniq([
+              ...memberIds,
+              ...collectionMemberIds,
+              ...(isDraft ? [document.createdById] : []),
+            ]),
           },
         },
         collection?.permission
@@ -1382,7 +1389,9 @@ router.post(
       Object.keys(ctx.input.body).every(
         (key) => key === "id" || key === "deprecatedReason"
       );
-    const editorVersion = ctx.headers["x-editor-version"] as string | undefined;
+    const editorVersion =
+      semver.valid(ctx.headers["x-editor-version"] as string | undefined) ??
+      undefined;
 
     const { user } = ctx.auth;
     let collection: Collection | null | undefined;
@@ -1766,7 +1775,9 @@ router.post(
       createdAt,
       ownerIds,
     } = ctx.input.body;
-    const editorVersion = ctx.headers["x-editor-version"] as string | undefined;
+    const editorVersion =
+      semver.valid(ctx.headers["x-editor-version"] as string | undefined) ??
+      undefined;
 
     const { user } = ctx.auth;
 
