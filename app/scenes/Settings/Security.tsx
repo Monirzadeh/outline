@@ -10,6 +10,7 @@ import { TeamValidation } from "@shared/validations";
 import type { TeamPreferences, UserRole } from "@shared/types";
 import {
   CommentingAccess,
+  GroupMentionAccess,
   TeamPreference,
   EmailDisplay,
   PlanFeature,
@@ -99,6 +100,28 @@ function Security() {
           type: "item",
           label: t("No one"),
           value: CommentingAccess.None,
+        },
+      ] satisfies Option[],
+    [t]
+  );
+
+  const groupMentionOptions: Option[] = React.useMemo(
+    () =>
+      [
+        {
+          type: "item",
+          label: t("All groups"),
+          value: GroupMentionAccess.All,
+        },
+        {
+          type: "item",
+          label: t("Only groups they belong to"),
+          value: GroupMentionAccess.Member,
+        },
+        {
+          type: "item",
+          label: t("Disabled"),
+          value: GroupMentionAccess.None,
         },
       ] satisfies Option[],
     [t]
@@ -223,6 +246,28 @@ function Security() {
       const preferences = {
         ...team.preferences,
         [TeamPreference.MembersCanDeleteAccount]: checked,
+      };
+      await saveData({ preferences });
+    },
+    [saveData, team.preferences]
+  );
+
+  const handleBooleanPreferenceChange = React.useCallback(
+    (preference: TeamPreference) => async (checked: boolean) => {
+      const preferences = {
+        ...team.preferences,
+        [preference]: checked,
+      };
+      await saveData({ preferences });
+    },
+    [saveData, team.preferences]
+  );
+
+  const handleGroupMentionChange = React.useCallback(
+    async (value: string) => {
+      const preferences = {
+        ...team.preferences,
+        [TeamPreference.MembersGroupMention]: value as GroupMentionAccess,
       };
       await saveData({ preferences });
     },
@@ -521,6 +566,112 @@ function Security() {
             />
           </SettingRow>
         )}
+      </SettingsSection>
+
+      <SettingsSection title={t("Member Access & Mentions")}>
+        <SettingRow
+          label={t("Users directory access")}
+          name={TeamPreference.MembersCanViewUsers}
+          description={t(
+            "Allow non-admin users to view Users in preferences"
+          )}
+        >
+          <Switch
+            id={TeamPreference.MembersCanViewUsers}
+            checked={!!team.getPreference(TeamPreference.MembersCanViewUsers)}
+            onChange={handleBooleanPreferenceChange(
+              TeamPreference.MembersCanViewUsers
+            )}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("Groups directory access")}
+          name={TeamPreference.MembersCanViewGroups}
+          description={t(
+            "Allow non-admin users to view Groups in preferences"
+          )}
+        >
+          <Switch
+            id={TeamPreference.MembersCanViewGroups}
+            checked={!!team.getPreference(TeamPreference.MembersCanViewGroups)}
+            onChange={handleBooleanPreferenceChange(
+              TeamPreference.MembersCanViewGroups
+            )}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("API & Access")}
+          name={TeamPreference.MembersCanCreateApiKey}
+          description={t(
+            "Allow non-admin users to access API settings and use personal API keys"
+          )}
+        >
+          <Switch
+            id={TeamPreference.MembersCanCreateApiKey}
+            checked={
+              !!team.getPreference(TeamPreference.MembersCanCreateApiKey)
+            }
+            onChange={handleBooleanPreferenceChange(
+              TeamPreference.MembersCanCreateApiKey
+            )}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("@mention users")}
+          name={TeamPreference.MembersCanMentionUsers}
+          description={t(
+            "Allow non-admin users to @mention and search other users"
+          )}
+        >
+          <Switch
+            id={TeamPreference.MembersCanMentionUsers}
+            checked={
+              !!team.getPreference(TeamPreference.MembersCanMentionUsers)
+            }
+            onChange={handleBooleanPreferenceChange(
+              TeamPreference.MembersCanMentionUsers
+            )}
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("@mention groups")}
+          name={TeamPreference.MembersGroupMention}
+          description={t(
+            "Controls which groups non-admin users can @mention and list"
+          )}
+        >
+          <InputSelect
+            value={
+              (team.getPreference(
+                TeamPreference.MembersGroupMention
+              ) as string) || GroupMentionAccess.All
+            }
+            options={groupMentionOptions}
+            onChange={handleGroupMentionChange}
+            label={t("@mention groups")}
+            labelHidden
+            short
+          />
+        </SettingRow>
+        <SettingRow
+          label={t("@mention collections")}
+          name={TeamPreference.MembersCanMentionCollections}
+          description={t(
+            "Allow non-admin users to @mention collections in documents"
+          )}
+        >
+          <Switch
+            id={TeamPreference.MembersCanMentionCollections}
+            checked={
+              !!team.getPreference(
+                TeamPreference.MembersCanMentionCollections
+              )
+            }
+            onChange={handleBooleanPreferenceChange(
+              TeamPreference.MembersCanMentionCollections
+            )}
+          />
+        </SettingRow>
       </SettingsSection>
 
       {can.update && (

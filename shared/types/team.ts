@@ -35,6 +35,16 @@ export enum CommentingAccess {
   Everyone = "everyone",
 }
 
+/** Which groups non-admin users can mention and list. */
+export enum GroupMentionAccess {
+  /** All workspace groups. */
+  All = "all",
+  /** Only groups the user belongs to. */
+  Member = "member",
+  /** No groups. */
+  None = "none",
+}
+
 /** Workspace-level preferences. */
 export enum TeamPreference {
   /** Whether documents have a separate edit mode instead of always editing. */
@@ -49,6 +59,16 @@ export enum TeamPreference {
   MembersCanCreateApiKey = "membersCanCreateApiKey",
   /** Whether members can delete their user account. */
   MembersCanDeleteAccount = "membersCanDeleteAccount",
+  /** Whether non-admin users can access the Users settings page. */
+  MembersCanViewUsers = "membersCanViewUsers",
+  /** Whether non-admin users can access the Groups settings page. */
+  MembersCanViewGroups = "membersCanViewGroups",
+  /** Whether non-admin users can @mention users. */
+  MembersCanMentionUsers = "membersCanMentionUsers",
+  /** Which groups non-admin users can @mention. */
+  MembersGroupMention = "membersGroupMention",
+  /** Whether non-admin users can @mention collections. */
+  MembersCanMentionCollections = "membersCanMentionCollections",
   /** Whether notification emails include document and comment content. */
   PreviewsInEmails = "previewsInEmails",
   /** Who can comment on documents. */
@@ -81,6 +101,11 @@ export type TeamPreferences = {
   [TeamPreference.MembersCanInvite]?: boolean;
   [TeamPreference.MembersCanCreateApiKey]?: boolean;
   [TeamPreference.MembersCanDeleteAccount]?: boolean;
+  [TeamPreference.MembersCanViewUsers]?: boolean;
+  [TeamPreference.MembersCanViewGroups]?: boolean;
+  [TeamPreference.MembersCanMentionUsers]?: boolean;
+  [TeamPreference.MembersGroupMention]?: GroupMentionAccess;
+  [TeamPreference.MembersCanMentionCollections]?: boolean;
   [TeamPreference.PreviewsInEmails]?: boolean;
   [TeamPreference.Commenting]?: CommentingAccess;
   [TeamPreference.CustomTheme]?: Partial<CustomTheme>;

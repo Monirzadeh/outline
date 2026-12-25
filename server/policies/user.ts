@@ -16,7 +16,10 @@ allow(User, "listUsers", Team, (actor, team) =>
   and(
     //
     isTeamModel(actor, team),
-    !actor.isGuest
+    !actor.isGuest,
+    actor.isAdmin ||
+      !!team?.getPreference(TeamPreference.MembersCanViewUsers) ||
+      !!team?.getPreference(TeamPreference.MembersCanMentionUsers)
   )
 );
 

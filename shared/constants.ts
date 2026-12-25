@@ -11,6 +11,7 @@ import {
   UserPreference,
   EmailDisplay,
   CommentingAccess,
+  GroupMentionAccess,
   NotificationBadgeType,
 } from "./types";
 
@@ -97,6 +98,11 @@ export const TeamPreferenceDefaults: TeamPreferences = {
   [TeamPreference.MembersCanInvite]: false,
   [TeamPreference.MembersCanCreateApiKey]: true,
   [TeamPreference.MembersCanDeleteAccount]: true,
+  [TeamPreference.MembersCanViewUsers]: true,
+  [TeamPreference.MembersCanViewGroups]: true,
+  [TeamPreference.MembersCanMentionUsers]: true,
+  [TeamPreference.MembersGroupMention]: GroupMentionAccess.All,
+  [TeamPreference.MembersCanMentionCollections]: true,
   [TeamPreference.PreviewsInEmails]: true,
   [TeamPreference.PublicBranding]: false,
   [TeamPreference.Commenting]: CommentingAccess.Members,

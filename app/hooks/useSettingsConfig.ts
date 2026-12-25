@@ -20,7 +20,7 @@ import {
 } from "outline-icons";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import type { PlanFeature } from "@shared/types";
+import { TeamPreference, type PlanFeature } from "@shared/types";
 import { integrationSettingsPath } from "@shared/utils/routeHelpers";
 import { createLazyComponent as lazy } from "~/components/LazyLoad";
 import { Hook, PluginManager } from "~/utils/PluginManager";
@@ -119,7 +119,9 @@ const useSettingsConfig = () => {
         path: settingsPath("api-and-access"),
         component: APIAndAccess.Component,
         preload: APIAndAccess.preload,
-        enabled: true,
+        enabled:
+          user.isAdmin ||
+          !!team.getPreference(TeamPreference.MembersCanCreateApiKey),
         group: t("Account"),
         icon: CodeIcon,
       },
@@ -138,7 +140,9 @@ const useSettingsConfig = () => {
         path: settingsPath("users"),
         component: Users.Component,
         preload: Users.preload,
-        enabled: can.listUsers,
+        enabled:
+          user.isAdmin ||
+          !!team.getPreference(TeamPreference.MembersCanViewUsers),
         group: t("Workspace"),
         icon: UserIcon,
       },
@@ -147,7 +151,9 @@ const useSettingsConfig = () => {
         path: settingsPath("groups"),
         component: Groups.Component,
         preload: Groups.preload,
-        enabled: can.listGroups,
+        enabled:
+          user.isAdmin ||
+          !!team.getPreference(TeamPreference.MembersCanViewGroups),
         group: t("Workspace"),
         icon: GroupIcon,
       },
@@ -317,7 +323,15 @@ const useSettingsConfig = () => {
           preload: locked && !item.placeholder ? undefined : item.preload,
         };
       });
-  }, [t, can.createApiKey, can.update, can.createImport, can.createExport]);
+  }, [
+    t,
+    user.isAdmin,
+    team.preferences,
+    can.createApiKey,
+    can.update,
+    can.createImport,
+    can.createExport,
+  ]);
 
   return config.filter((item) => item.enabled);
 };

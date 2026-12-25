@@ -4,7 +4,11 @@ import { runInAction } from "mobx";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { MentionType } from "@shared/types";
+import {
+  GroupMentionAccess,
+  MentionType,
+  TeamPreference,
+} from "@shared/types";
 import {
   dateToReadable,
   dateToRelativeReadable,
@@ -57,6 +61,18 @@ function MentionMenu({ search = "", isActive, ...rest }: Props) {
   const { auth, documents, users, collections, groups } = useStores();
   const { props: editorProps } = useEditor();
   const actorId = auth.currentUserId;
+  const isAdmin = !!auth.user?.isAdmin;
+  const team = auth.team;
+  const canMentionUsers =
+    isAdmin || !!team?.getPreference(TeamPreference.MembersCanMentionUsers);
+  const groupMention =
+    team?.getPreference(TeamPreference.MembersGroupMention) ??
+    GroupMentionAccess.All;
+  const canMentionGroups =
+    isAdmin || groupMention !== GroupMentionAccess.None;
+  const canMentionCollections =
+    isAdmin ||
+    !!team?.getPreference(TeamPreference.MembersCanMentionCollections);
   const documentId = useLocationSelector((location) =>
     parseDocumentSlug(location.pathname)
   );
@@ -184,13 +200,27 @@ function MentionMenu({ search = "", isActive, ...rest }: Props) {
   // (e.g. searchSuppressed). Previously this lived inside a useEffect which
   // runs outside the reactive context and triggered MobX warnings.
   const mentionItems: MentionMenuItem[] = actorId
-    ? users
-        .findByQuery(search, { maxResults: maxResultsInSection, weight })
-        .map((user) => userMentionItem(t, user, actorId))
-        .concat(
-          groups
+    ? (canMentionUsers
+        ? users
             .findByQuery(search, { maxResults: maxResultsInSection, weight })
-            .map((group) => groupMentionItem(t, group, actorId))
+            .map((user) => userMentionItem(t, user, actorId))
+        : []
+      )
+        .concat(
+          canMentionGroups
+            ? groups
+                .findByQuery(search, {
+                  maxResults: maxResultsInSection,
+                  weight,
+                })
+                .filter(
+                  (group) =>
+                    isAdmin ||
+                    groupMention === GroupMentionAccess.All ||
+                    group.users.some((member) => member.id === actorId)
+                )
+                .map((group) => groupMentionItem(t, group, actorId))
+            : []
         )
         .concat(
           documents
@@ -198,11 +228,16 @@ function MentionMenu({ search = "", isActive, ...rest }: Props) {
             .map((doc) => documentMentionItem(doc, actorId))
         )
         .concat(
-          collections
-            .findByQuery(search, { maxResults: maxResultsInSection, weight })
-            // A personal collection has no page for a mention to link to.
-            .filter((collection) => !collection.isPersonal)
-            .map((collection) => collectionMentionItem(collection, actorId))
+          canMentionCollections
+            ? collections
+                .findByQuery(search, {
+                  maxResults: maxResultsInSection,
+                  weight,
+                })
+                // A personal collection has no page for a mention to link to.
+                .filter((collection) => !collection.isPersonal)
+                .map((collection) => collectionMentionItem(collection, actorId))
+            : []
         )
         .concat(
           createDocumentMentionItems(t, {

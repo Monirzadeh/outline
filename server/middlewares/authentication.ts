@@ -1,7 +1,7 @@
 import type { Next } from "koa";
 import { capitalize } from "es-toolkit/compat";
 import httpErrors from "http-errors";
-import type { UserRole } from "@shared/types";
+import { TeamPreference, type UserRole } from "@shared/types";
 import { UserRoleHelper } from "@shared/utils/UserRoleHelper";
 import tracer, {
   addTags,
@@ -268,6 +268,13 @@ async function validateAuthentication(
 
     if (!user) {
       throw AuthenticationError("Invalid API key");
+    }
+
+    if (
+      !user.isAdmin &&
+      !user.team?.getPreference(TeamPreference.MembersCanCreateApiKey)
+    ) {
+      throw AuthorizationError("API access is disabled for non-admin users");
     }
 
     scope = apiKey.scope ?? ["*"];

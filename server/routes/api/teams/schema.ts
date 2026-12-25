@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   CommentingAccess,
   EmailDisplay,
+  GroupMentionAccess,
   TeamPreference,
   TOCPosition,
   UserRole,
@@ -57,6 +58,16 @@ export const TeamsUpdateSchema = BaseSchema.extend({
         [TeamPreference.MembersCanCreateApiKey]: z.boolean(),
         /** Whether members can delete their user account. */
         [TeamPreference.MembersCanDeleteAccount]: z.boolean(),
+        /** Whether non-admin users can access the Users settings page. */
+        [TeamPreference.MembersCanViewUsers]: z.boolean(),
+        /** Whether non-admin users can access the Groups settings page. */
+        [TeamPreference.MembersCanViewGroups]: z.boolean(),
+        /** Whether non-admin users can @mention users. */
+        [TeamPreference.MembersCanMentionUsers]: z.boolean(),
+        /** Which groups non-admin users can @mention. */
+        [TeamPreference.MembersGroupMention]: z.enum(GroupMentionAccess),
+        /** Whether non-admin users can @mention collections. */
+        [TeamPreference.MembersCanMentionCollections]: z.boolean(),
         /** Whether notification emails include document and comment content. */
         [TeamPreference.PreviewsInEmails]: z.boolean(),
         /** Who can comment on documents. */
