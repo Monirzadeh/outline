@@ -7,6 +7,7 @@ import { EditorStyleHelper } from "../styles/EditorStyleHelper";
 import { TableLayout } from "../types";
 import { HEADER_HEIGHT } from "../../constants";
 import { isBrowser } from "../../utils/browser";
+import { isRTL } from "../../utils/rtl";
 
 export class TableView extends ProsemirrorTableView {
   public constructor(
@@ -63,7 +64,9 @@ export class TableView extends ProsemirrorTableView {
     if (
       record.type === "attributes" &&
       record.target === this.dom &&
-      (record.attributeName === "class" || record.attributeName === "style")
+      (record.attributeName === "class" ||
+        record.attributeName === "style" ||
+        record.attributeName === "dir")
     ) {
       return true;
     }
@@ -79,6 +82,13 @@ export class TableView extends ProsemirrorTableView {
       return;
     }
 
+    const rtl = this.isFirstColumnRTL(node);
+    const dir = rtl ? "rtl" : "ltr";
+    if (this.dom.getAttribute("dir") !== dir) {
+      this.dom.setAttribute("dir", dir);
+      this.table.setAttribute("dir", dir);
+    }
+
     this.dom.classList.toggle(
       EditorStyleHelper.tableFullWidth,
       node.attrs.layout === TableLayout.fullWidth
@@ -89,13 +99,18 @@ export class TableView extends ProsemirrorTableView {
       this.hasHeaderColumn(node)
     );
 
-    const shadowLeft = !!(this.scrollable && this.scrollable.scrollLeft > 0);
-    const shadowRight = !!(
+    const scrollOffset = this.scrollable
+      ? Math.abs(this.scrollable.scrollLeft)
+      : 0;
+    const hasScrollStart = !!(this.scrollable && scrollOffset > 0);
+    const hasScrollEnd = !!(
       this.scrollable &&
       this.scrollable.scrollWidth > this.scrollable.clientWidth &&
-      this.scrollable.scrollLeft + this.scrollable.clientWidth <
+      scrollOffset + this.scrollable.clientWidth <
         this.scrollable.scrollWidth - 1
     );
+    const shadowLeft = rtl ? hasScrollEnd : hasScrollStart;
+    const shadowRight = rtl ? hasScrollStart : hasScrollEnd;
 
     this.dom.classList.toggle(EditorStyleHelper.tableShadowLeft, shadowLeft);
     this.dom.classList.toggle(EditorStyleHelper.tableShadowRight, shadowRight);
@@ -138,6 +153,10 @@ export class TableView extends ProsemirrorTableView {
     }
 
     return this.headerColumn;
+  }
+
+  private isFirstColumnRTL(node: Node): boolean {
+    return isTableNodeRTL(node);
   }
 
   private headerColumnNode: Node | null = null;
@@ -301,4 +320,27 @@ export class TableView extends ProsemirrorTableView {
     );
     return value ? parseFloat(value) : HEADER_HEIGHT;
   }
+}
+
+export function isTableNodeRTL(node: Node): boolean {
+  const map = TableMap.get(node);
+  if (map.width === 0 || map.height === 0) {
+    return false;
+  }
+
+  const firstColPositions = map.cellsInRect({
+    left: 0,
+    top: 0,
+    right: 1,
+    bottom: map.height,
+  });
+
+  for (const pos of firstColPositions) {
+    const text = node.nodeAt(pos)?.textContent.trim();
+    if (text) {
+      return isRTL(text);
+    }
+  }
+
+  return false;
 }

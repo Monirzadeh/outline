@@ -7,6 +7,7 @@ import { DecorationSet, Decoration } from "prosemirror-view";
 import { isInTable, selectedRect, TableMap } from "prosemirror-tables";
 import { addColumnBefore, moveColumn, selectColumn } from "../commands/table";
 import { isMobile } from "../../utils/browser";
+import { isRTL } from "../../utils/rtl";
 import { isRemoteTransaction } from "../lib/multiplayer";
 import {
   cellWidget,
@@ -207,7 +208,26 @@ function createColumnDragDecorations(state: EditorState): DecorationSet {
   }
 
   const decorations: Decoration[] = [];
-  const isMovingRight = dragState.toIndex > dragState.fromIndex;
+  let isTableRTL = false;
+  if (isInTable(state)) {
+    const { map, tableStart } = selectedRect(state);
+    const firstColPositions = map.cellsInRect({
+      left: 0,
+      top: 0,
+      right: 1,
+      bottom: map.height,
+    });
+    for (const pos of firstColPositions) {
+      const text = state.doc.nodeAt(tableStart + pos)?.textContent.trim();
+      if (text) {
+        isTableRTL = isRTL(text);
+        break;
+      }
+    }
+  }
+  const isMovingRight = isTableRTL
+    ? dragState.toIndex < dragState.fromIndex
+    : dragState.toIndex > dragState.fromIndex;
 
   // Get first cell in the target column to place the indicator
   const cellsInColumn = getCellsInColumn(dragState.toIndex)(state);
