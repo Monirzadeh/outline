@@ -37,6 +37,7 @@ import { colorLabel } from "./colorLabel";
 import TableCell from "@shared/editor/nodes/TableCell";
 import { isTableFilterable } from "@shared/editor/lib/tableFilter";
 import { DottedCircleIcon } from "~/components/Icons/DottedCircleIcon";
+import { isRTL } from "@shared/utils/rtl";
 import type { EditorState } from "prosemirror-state";
 
 /**
@@ -78,7 +79,6 @@ export default function tableColMenuItems(ctx: SelectionContext): MenuItem[] {
   }
 
   const index = ctx.colIndex!;
-  const rtl = ctx.rtl;
   const { schema, state } = ctx;
   const { selection } = state;
   const selectedCols = getAllSelectedColumns(state);
@@ -88,6 +88,21 @@ export default function tableColMenuItems(ctx: SelectionContext): MenuItem[] {
   }
 
   const tableMap = selectedRect(state);
+  const firstColPositions = tableMap.map.cellsInRect({
+    left: 0,
+    top: 0,
+    right: 1,
+    bottom: tableMap.map.height,
+  });
+  let isTableRTL = false;
+  for (const pos of firstColPositions) {
+    const text = state.doc.nodeAt(tableMap.tableStart + pos)?.textContent.trim();
+    if (text) {
+      isTableRTL = isRTL(text);
+      break;
+    }
+  }
+  const rtl = isTableRTL;
   // Inserting and moving act on a single column, so they are ambiguous when
   // the selection spans more than one.
   const isMultipleColumns = selectedCols.length > 1;
@@ -238,15 +253,17 @@ export default function tableColMenuItems(ctx: SelectionContext): MenuItem[] {
       name: "moveTableColumn",
       label: t("Move left"),
       icon: <ArrowLeftIcon />,
-      attrs: { from: index, to: index - 1 },
-      visible: !isMultipleColumns && index > 0,
+      attrs: { from: index, to: rtl ? index + 1 : index - 1 },
+      visible:
+        !isMultipleColumns && (rtl ? index < tableMap.map.width - 1 : index > 0),
     },
     {
       name: "moveTableColumn",
       label: t("Move right"),
       icon: <ArrowRightIcon />,
-      attrs: { from: index, to: index + 1 },
-      visible: !isMultipleColumns && index < tableMap.map.width - 1,
+      attrs: { from: index, to: rtl ? index - 1 : index + 1 },
+      visible:
+        !isMultipleColumns && (rtl ? index > 0 : index < tableMap.map.width - 1),
     },
     {
       name: "separator",
